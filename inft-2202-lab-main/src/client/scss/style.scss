@@ -1,0 +1,23 @@
+$font-family-base: Arial, sans-serif;
+$background-color: #f9f9f9;
+$header-footer-bg: #343a40;
+$text-color-light: white;
+$container-padding: 20px;
+
+body {
+    font-family: $font-family-base;
+    margin: 0;
+    padding: 0;
+    background-color: $background-color;
+}
+
+header, footer {
+    background-color: $header-footer-bg;
+    color: $text-color-light;
+    text-align: center;
+    padding: 1rem 0;
+}
+
+.container {
+    padding: $container-padding;
+}

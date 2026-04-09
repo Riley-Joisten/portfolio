@@ -1,0 +1,35 @@
+{
+	auto_https off
+}
+
+http://portfolio.{$STACK_DOMAIN} {
+	reverse_proxy portfolio:80
+}
+
+http://dcsa.{$STACK_DOMAIN} {
+	reverse_proxy dcsa:3000
+}
+
+http://inft.{$STACK_DOMAIN}, http://intf.{$STACK_DOMAIN} {
+	reverse_proxy inft:3000
+}
+
+http://sushi.{$STACK_DOMAIN} {
+	@api path /loginPage* /registerUser* /inventory* /receivefish* /supplieraddress* /handleorder* /menuitems* /users* /cards* /profile* /analytics*
+
+	handle @api {
+		reverse_proxy sushi-backend:5000
+	}
+
+	handle {
+		reverse_proxy sushi-frontend:3000
+	}
+}
+
+http://assignment3.{$STACK_DOMAIN} {
+	reverse_proxy assignment3-web:80
+}
+
+http://textual.{$STACK_DOMAIN} {
+	reverse_proxy textual:3000
+}

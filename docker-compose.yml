@@ -1,0 +1,167 @@
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: caddy-frontdoor
+    depends_on:
+      - portfolio
+      - dcsa
+      - inft
+      - sushi-frontend
+      - assignment3-web
+      - textual
+    ports:
+      - "${CADDY_HTTP_PORT:-80}:80"
+    environment:
+      STACK_DOMAIN: ${STACK_DOMAIN}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    profiles:
+      - public
+    depends_on:
+      - caddy
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    restart: unless-stopped
+
+  portfolio:
+    build:
+      context: ./portfolio
+      dockerfile: Dockerfile.local
+    container_name: portfolio
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+
+  dcsa:
+    build:
+      context: ./dcsa-club-portal-main
+      dockerfile: Dockerfile.local
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY}
+    container_name: dcsa
+    environment:
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY}
+    ports:
+      - "3001:3000"
+    restart: unless-stopped
+
+  inft:
+    build:
+      context: ./inft-2202-lab-main
+      dockerfile: Dockerfile.local
+    container_name: inft
+    environment:
+      MONGODB_URI: ${INFT_MONGODB_URI}
+      PORT: 3000
+    ports:
+      - "3002:3000"
+    restart: unless-stopped
+
+  sushi-frontend:
+    build:
+      context: ./SushiBaiKiyoshi-main/SushiBaiKiyoshi-main
+      dockerfile: frontend/Dockerfile.local
+    container_name: sushi-frontend
+    depends_on:
+      - sushi-backend
+    ports:
+      - "3003:3000"
+    restart: unless-stopped
+
+  sushi-backend:
+    build:
+      context: ./SushiBaiKiyoshi-main/SushiBaiKiyoshi-main
+      dockerfile: backend/Dockerfile.local
+    container_name: sushi-backend
+    environment:
+      DATABASE_URL: ${SUSHI_DATABASE_URL}
+      PORT: 5000
+      SECRET_KEY: ${SUSHI_SECRET_KEY}
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+
+  server-postgres:
+    build:
+      context: ./assignment3-main
+      dockerfile: postgres/Dockerfile.local
+    container_name: assignment3-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${ASSIGNMENT3_POSTGRES_PASSWORD:-12345}
+      POSTGRES_DB: postgres
+    volumes:
+      - assignment3-postgres-data:/var/lib/postgresql/data
+    networks:
+      assignment3-net:
+        aliases:
+          - server-postgres
+          - assignment3-postgres
+    restart: unless-stopped
+
+  server-node:
+    build:
+      context: ./assignment3-main
+      dockerfile: node/Dockerfile.local
+    container_name: assignment3-node
+    environment:
+      PORT: 8000
+      JWT_SECRET: ${ASSIGNMENT3_JWT_SECRET:-assignment3-local-secret}
+      USERS_FILE: ./users.txt
+    networks:
+      assignment3-net:
+        aliases:
+          - server-node
+          - assignment3-node
+    restart: unless-stopped
+
+  assignment3-web:
+    build:
+      context: ./assignment3-main
+      dockerfile: docker/Dockerfile.local
+    container_name: assignment3-web
+    depends_on:
+      - server-postgres
+      - server-node
+    environment:
+      DB_HOST: assignment3-postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: ${ASSIGNMENT3_POSTGRES_PASSWORD:-12345}
+      DB_NAME: postgres
+      DB_SCHEMA: prod
+      JWT_SECRET: ${ASSIGNMENT3_JWT_SECRET:-assignment3-local-secret}
+    networks:
+      - default
+      - assignment3-net
+    ports:
+      - "3004:80"
+    restart: unless-stopped
+
+  textual:
+    build:
+      context: ./texual-pokedex-main
+      dockerfile: Dockerfile.local
+    container_name: textual
+    environment:
+      TEXTUAL_PUBLIC_URL: ${TEXTUAL_PUBLIC_URL:-http://localhost:3005}
+    ports:
+      - "3005:3000"
+    restart: unless-stopped
+
+volumes:
+  assignment3-postgres-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  assignment3-net:
+    name: assignment3-net

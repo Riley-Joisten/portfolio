@@ -1,0 +1,12 @@
+CREATE SCHEMA IF NOT EXISTS prod;
+
+DROP TABLE IF EXISTS prod.mail;
+
+CREATE TABLE prod.mail (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR,
+    message VARCHAR,
+    userId INT
+);
+
+CREATE SCHEMA IF NOT EXISTS test;

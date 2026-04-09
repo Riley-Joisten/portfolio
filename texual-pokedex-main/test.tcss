@@ -1,0 +1,22 @@
+Grid {
+    grid-size: 3 10;
+    # grid-gutter: 1 2;  
+}
+Render_poke {
+    column-span: 2;
+    row-span: 9;
+    border: round $accent;
+    border-title-align: left;
+}
+#poke_input {
+   column-span: 3;
+    
+}
+Info_poke {
+    border: round $accent;
+    column-span: 1;
+    row-span: 9;
+    height: 100%;
+}
+
+     
